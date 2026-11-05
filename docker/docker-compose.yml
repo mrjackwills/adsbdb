@@ -120,6 +120,10 @@ services:
     restart: always
     networks:
       - adsbdb-net
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     logging:
       driver: "json-file"
     deploy:
