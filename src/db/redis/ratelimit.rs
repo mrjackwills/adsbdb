@@ -1,5 +1,9 @@
 use crate::{api::AppError, db::redis::RedisKey};
-use fred::{clients::Pool, interfaces::{KeysInterface, TransactionInterface}, types::ExpireOptions};
+use fred::{
+    clients::Pool,
+    interfaces::{KeysInterface, TransactionInterface},
+    types::ExpireOptions,
+};
 use std::net::IpAddr;
 
 pub struct RateLimit {
