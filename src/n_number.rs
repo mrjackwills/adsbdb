@@ -169,10 +169,10 @@ pub fn mode_s_to_n_number(mode_s: &ModeS) -> Result<NNumber, AppError> {
     // All N-Numbers start with 'N'
     let mut output = S!("N");
     // remove the 'A' first char, and convert to hex
-    let mut rem = usize::from_str_radix(&mode_s.to_string()[1..], 16)? - 1;
+    let mut rem = usize::from_str_radix(&mode_s.to_string()[1..], 16)?.saturating_sub(1);
 
     let calc_rem = |output: &mut String, rem: usize, bucket: Bucket| -> usize {
-        let digit = rem / bucket.get() + usize::from(bucket.extra());
+        let digit = rem.saturating_div(bucket.get()).saturating_add(usize::from(bucket.extra()));
         let rem = rem % bucket.get();
         output.push_str(&digit.to_string());
         rem
@@ -221,11 +221,20 @@ fn calc_count(n_number: &str, index: usize, bucket: Option<Bucket>) -> Result<us
         |bucket| {
             char.to_digit(10).map_or_else(
                 || Err(NError::CharToDigit.err()),
-                |mut value| {
-                    value -= u32::from(bucket.extra());
+                |value| {
+                    let value = value
+                        .checked_sub(u32::from(bucket.extra()))
+                        .ok_or_else(|| NError::CharToDigit.err())?;
+                    let digit = usize::try_from(value)
+                        .map_err(|_| NError::CharToDigit.err())?;
                     let output = match bucket {
-                        Bucket::One => usize::try_from(value).unwrap_or(1) * bucket.get(),
-                        _ => value as usize * bucket.get() + SUFFIX_SIZE,
+                        Bucket::One => digit
+                            .checked_mul(bucket.get())
+                            .ok_or_else(|| NError::CharToDigit.err())?,
+                        _ => digit
+                            .checked_mul(bucket.get())
+                            .and_then(|x| x.checked_add(SUFFIX_SIZE))
+                            .ok_or_else(|| NError::CharToDigit.err())?,
                     };
                     Ok(output)
                 },
@@ -428,5 +437,13 @@ mod tests {
         test("N773MJ", "AA7548");
         test("N90MC", "AC6DE9");
         test("N99999", "ADF7C7");
+    }
+
+    #[test]
+    fn n_number_mod_zero_digit_no_panic() {
+        for input in ["N0", "N012"] {
+            let n_number = NNumber::validate(input).unwrap();
+            assert!(n_number_to_mode_s(&n_number).is_err());
+        }
     }
 }
