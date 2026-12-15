@@ -18,6 +18,7 @@ use crate::{
     db::postgres::{ModelAircraft, ModelAirline, ModelFlightroute, ModelIncomingRequest},
     db::redis::{RedisKey, get_cache, insert_cache},
     n_number::{mode_s_to_n_number, n_number_to_mode_s},
+    scraper::SCRAPE_WAIT_TIMEOUT,
 };
 
 pub struct RouterHelper;
@@ -48,7 +49,11 @@ impl RouterHelper {
                     .await
                     .is_ok()
                 {
-                    flightroute = one_rx.await.unwrap_or(None);
+                    flightroute = tokio::time::timeout(SCRAPE_WAIT_TIMEOUT, one_rx)
+                        .await
+                        .ok()
+                        .and_then(|result| result.ok())
+                        .flatten();
                 }
             }
             insert_cache(&state.redis, flightroute.as_ref(), redis_key).await?;
@@ -137,7 +142,7 @@ impl RouterHelper {
                     .await
                     .is_ok()
                 {
-                    one_rx.await.ok();
+                    let _ = tokio::time::timeout(SCRAPE_WAIT_TIMEOUT, one_rx).await;
                 }
                 aircraft =
                     ModelAircraft::get(&state.postgres, aircraft_search, &state.photo_prefixes)
