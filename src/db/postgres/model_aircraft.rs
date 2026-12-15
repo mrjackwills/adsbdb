@@ -334,10 +334,18 @@ ORDER BY
         };
 
         // Aircraft Registration
-        sqlx::query!("INSERT INTO aircraft_registration(registration) VALUES($1) ON CONFLICT(registration) DO NOTHING", input.registration).execute(&mut **transaction).await?;
         let aircraft_registration_id = sqlx::query_as!(
             ID::<AircraftRegistration>,
-            "SELECT aircraft_registration_id AS id FROM aircraft_registration WHERE registration = $1",
+            "
+INSERT INTO
+    aircraft_registration (registration)
+VALUES
+    ($1)
+ON CONFLICT
+    (registration)
+DO SELECT
+RETURNING
+    aircraft_registration_id AS id",
             input.registration
         )
         .fetch_one(&mut **transaction)
@@ -345,15 +353,18 @@ ORDER BY
         .id;
 
         // Aircraft Type
-        sqlx::query!(
-            "INSERT INTO aircraft_type(type) VALUES($1) ON CONFLICT(type) DO NOTHING",
-            input.aircraft_type
-        )
-        .execute(&mut **transaction)
-        .await?;
         let aircraft_type_id = sqlx::query_as!(
             ID::<AircraftType>,
-            "SELECT aircraft_type_id AS id FROM aircraft_type WHERE type = $1",
+            "
+INSERT INTO
+    aircraft_type (type)
+VALUES
+    ($1)
+ON CONFLICT
+    (type)
+DO SELECT
+RETURNING
+    aircraft_type_id AS id",
             input.aircraft_type
         )
         .fetch_one(&mut **transaction)
@@ -361,10 +372,18 @@ ORDER BY
         .id;
 
         // Aircraft ICAO Type
-        sqlx::query!("INSERT INTO aircraft_icao_type(icao_type) VALUES($1) ON CONFLICT(icao_type) DO NOTHING", input.icao_type).execute(&mut **transaction).await?;
         let aircraft_icao_type_id: AircraftIcaoType = sqlx::query_as!(
             ID::<AircraftIcaoType>,
-            "SELECT aircraft_icao_type_id AS id FROM aircraft_icao_type WHERE icao_type = $1",
+            "
+INSERT INTO
+    aircraft_icao_type (icao_type)
+VALUES
+    ($1)
+ON CONFLICT
+    (icao_type)
+DO SELECT
+RETURNING
+    aircraft_icao_type_id AS id",
             input.icao_type
         )
         .fetch_one(&mut **transaction)
@@ -372,10 +391,18 @@ ORDER BY
         .id;
 
         // Manufacturer
-        sqlx::query!("INSERT INTO aircraft_manufacturer(manufacturer) VALUES($1) ON CONFLICT(manufacturer) DO NOTHING", input.manufacturer).execute(&mut **transaction).await?;
         let aircraft_manufacturer_id = sqlx::query_as!(
             ID::<AircraftManufacturer>,
-            "SELECT aircraft_manufacturer_id AS id FROM aircraft_manufacturer WHERE manufacturer = $1",
+            "
+INSERT INTO
+    aircraft_manufacturer (manufacturer)
+VALUES
+    ($1)
+ON CONFLICT
+    (manufacturer)
+DO SELECT
+RETURNING
+    aircraft_manufacturer_id AS id",
             input.manufacturer
         )
         .fetch_one(&mut **transaction)
@@ -383,28 +410,46 @@ ORDER BY
         .id;
 
         // Registered Owner
-        sqlx::query!("INSERT INTO aircraft_registered_owner(registered_owner) VALUES($1) ON CONFLICT(registered_owner) DO NOTHING", input.registered_owner).execute(&mut **transaction).await?;
         let aircraft_registered_owner_id = sqlx::query_as!(
-        ID::<AircraftRegisteredOwner>,
-        "SELECT aircraft_registered_owner_id AS id FROM aircraft_registered_owner WHERE registered_owner = $1",
-        input.registered_owner
-    )
-    .fetch_one(&mut **transaction)
-    .await?
-    .id;
+            ID::<AircraftRegisteredOwner>,
+            "
+INSERT INTO
+    aircraft_registered_owner (registered_owner)
+VALUES
+    ($1)
+ON CONFLICT
+    (registered_owner)
+DO SELECT
+RETURNING
+    aircraft_registered_owner_id AS id",
+            input.registered_owner
+        )
+        .fetch_one(&mut **transaction)
+        .await?
+        .id;
 
         // Registered Owner Flag Code
         let aircraft_operator_flag_code_id = if input.registered_owner_operator_flag_code.is_some()
         {
-            sqlx::query!("INSERT INTO aircraft_operator_flag_code(operator_flag_code) VALUES($1) ON CONFLICT(operator_flag_code) DO NOTHING", input.registered_owner_operator_flag_code).execute(&mut **transaction).await?;
-            Some(sqlx::query_as!(
-            ID::<AircraftOperatorFlagCode>,
-            "SELECT aircraft_operator_flag_code_id AS id FROM aircraft_operator_flag_code WHERE operator_flag_code = $1",
-            input.registered_owner_operator_flag_code
-        )
-        .fetch_one(&mut **transaction)
-        .await?
-        .id)
+            Some(
+                sqlx::query_as!(
+                    ID::<AircraftOperatorFlagCode>,
+                    "
+INSERT INTO
+    aircraft_operator_flag_code (operator_flag_code)
+VALUES
+    ($1)
+ON CONFLICT
+    (operator_flag_code)
+DO SELECT
+RETURNING
+    aircraft_operator_flag_code_id AS id",
+                    input.registered_owner_operator_flag_code
+                )
+                .fetch_one(&mut **transaction)
+                .await?
+                .id,
+            )
         } else {
             None
         };

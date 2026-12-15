@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT aircraft_icao_type_id AS id FROM aircraft_icao_type WHERE icao_type = $1",
+  "query": "\nINSERT INTO\n    aircraft_icao_type (icao_type)\nVALUES\n    ($1)\nON CONFLICT\n    (icao_type)\nDO SELECT\nRETURNING\n    aircraft_icao_type_id AS id",
   "describe": {
     "columns": [
       {
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "ab9fc487d8b6309ffdefe60b285cb7216abf478b45b46c27157ec332a5652c26"
+  "hash": "c161b2b71270fc212874eac80c7aeb38c52c126bcda38b0fbf1bd473610e92bc"
 }

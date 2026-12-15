@@ -290,8 +290,7 @@ VALUES
     ($1)
 ON CONFLICT
     (url_version)
-DO UPDATE SET
-    url_version = EXCLUDED.url_version
+DO SELECT
 RETURNING
     incoming_request_url_version_id AS id;"#,
                 url_version
@@ -328,8 +327,7 @@ VALUES
     ($1)
 ON CONFLICT
     (url_path)
-DO UPDATE SET
-    url_path = EXCLUDED.url_path
+DO SELECT
 RETURNING
     incoming_request_url_path_id AS id;"#,
                 url_path
@@ -365,8 +363,7 @@ VALUES
     ($1)
 ON CONFLICT
     (url_query)
-DO UPDATE SET
-    url_query = EXCLUDED.url_query
+DO SELECT
 RETURNING
     incoming_request_url_query_id AS id;"#,
                 url_query
