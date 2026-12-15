@@ -30,8 +30,8 @@ crossfire = { version = "3.1", features = ["tokio"] }
 dotenvy = "0.15"
 fred = { version = "10.1" }
 http-body = "1.0"
-jiff = { version = "0.2", features = ["serde"] }
-jiff-sqlx = { version = "0.2", features = ["postgres"] }
+jiff = { version = "1.1", features = ["serde"] }
+jiff-sqlx = { version = "1.0", features = ["postgres"] }
 mimalloc = "0.1"
 rand = { version = "0.10" }
 reqwest = { version = "0.13", default-features = false, features = [
@@ -50,7 +50,7 @@ sqlx = { version = "0.9", features = [
 	"time",
 ] }
 thiserror = "2.0"
-tokio = { version = "1.53", features = ["full"] }
+tokio = { version = "1.54", features = ["full"] }
 tower = { version = "0.5", features = ["full"] }
 tower-http = { version = "0.7", features = ["full"] }
 tracing = "0.1"
