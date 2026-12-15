@@ -570,7 +570,7 @@ DO UPDATE SET
         redis: &Pool,
     ) -> Result<Tx<MsgIncomingRequest>, AppError> {
         Self::init_stats(postgres, redis).await?;
-        let (tx, rx) = create_rx_tx(8192);
+        let (tx, rx) = create_rx_tx(32_768);
         let (postgres, redis) = (postgres.clone(), redis.clone());
         tokio::spawn(Self::msg_handler(postgres, redis, rx));
         Ok(tx)
