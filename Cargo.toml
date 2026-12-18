@@ -31,7 +31,6 @@ dotenvy = "0.15"
 fred = { version = "10.1" }
 http-body = "1.0"
 jiff = { version = "1.1", features = ["serde"] }
-jiff-sqlx = { version = "1.0", features = ["postgres"] }
 mimalloc = "0.1"
 rand = { version = "0.10" }
 reqwest = { version = "0.13", default-features = false, features = [
