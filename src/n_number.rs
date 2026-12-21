@@ -172,7 +172,9 @@ pub fn mode_s_to_n_number(mode_s: &ModeS) -> Result<NNumber, AppError> {
     let mut rem = usize::from_str_radix(&mode_s.to_string()[1..], 16)?.saturating_sub(1);
 
     let calc_rem = |output: &mut String, rem: usize, bucket: Bucket| -> usize {
-        let digit = rem.saturating_div(bucket.get()).saturating_add(usize::from(bucket.extra()));
+        let digit = rem
+            .saturating_div(bucket.get())
+            .saturating_add(usize::from(bucket.extra()));
         let rem = rem % bucket.get();
         output.push_str(&digit.to_string());
         rem
@@ -225,8 +227,7 @@ fn calc_count(n_number: &str, index: usize, bucket: Option<Bucket>) -> Result<us
                     let value = value
                         .checked_sub(u32::from(bucket.extra()))
                         .ok_or_else(|| NError::CharToDigit.err())?;
-                    let digit = usize::try_from(value)
-                        .map_err(|_| NError::CharToDigit.err())?;
+                    let digit = usize::try_from(value).map_err(|_| NError::CharToDigit.err())?;
                     let output = match bucket {
                         Bucket::One => digit
                             .checked_mul(bucket.get())

@@ -125,10 +125,11 @@ impl Scraper {
             );
             tokio::spawn(async move {
                 let key = data.1.clone();
-                let result = tokio::spawn(async move {
-                    Self::spawn_callsign(data.0, &data.1, data.2).await
-                })
-                .await;
+                let result =
+                    tokio::spawn(
+                        async move { Self::spawn_callsign(data.0, &data.1, data.2).await },
+                    )
+                    .await;
                 let result = match result {
                     Ok(result) => result,
                     Err(e) => {

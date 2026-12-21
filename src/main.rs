@@ -106,6 +106,6 @@ async fn main() -> Result<(), AppError> {
     })
     .await
     .ok();
-	drop(guard);
+    drop(guard);
     Ok(())
 }
