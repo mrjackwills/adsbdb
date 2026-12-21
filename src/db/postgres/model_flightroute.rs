@@ -385,43 +385,18 @@ WHERE
             let destination = ModelAirport::get(db, &scraped_flightroute.destination).await?;
             if let (Some(origin), Some(destination)) = (origin, destination) {
                 let mut transaction = db.begin().await?;
-                sqlx::query!(
-                    "
-INSERT INTO
-    flightroute_callsign_inner(callsign)
-VALUES
-    ($1)
-ON CONFLICT
-    (callsign)
-DO NOTHING",
-                    scraped_flightroute.callsign_icao.get_suffix()
-                )
-                .execute(&mut *transaction)
-                .await?;
-
-                sqlx::query!(
-                    "
-INSERT INTO
-    flightroute_callsign_inner(callsign)
-VALUES
-    ($1)
-ON CONFLICT
-    (callsign)
-DO NOTHING",
-                    scraped_flightroute.callsign_iata.get_suffix()
-                )
-                .execute(&mut *transaction)
-                .await?;
-
                 let icao_prefix = sqlx::query_as!(
                     Id,
                     "
-SELECT
-    flightroute_callsign_inner_id AS id
-FROM
-    flightroute_callsign_inner
-WHERE
-    callsign = $1",
+INSERT INTO
+    flightroute_callsign_inner (callsign)
+VALUES
+    ($1)
+ON CONFLICT
+    (callsign)
+DO SELECT
+RETURNING
+    flightroute_callsign_inner_id AS id",
                     scraped_flightroute.callsign_icao.get_suffix()
                 )
                 .fetch_one(&mut *transaction)
@@ -430,12 +405,15 @@ WHERE
                 let iata_prefix = sqlx::query_as!(
                     Id,
                     "
-SELECT
-    flightroute_callsign_inner_id AS id
-FROM
-    flightroute_callsign_inner
-WHERE
-    callsign = $1",
+INSERT INTO
+    flightroute_callsign_inner (callsign)
+VALUES
+    ($1)
+ON CONFLICT
+    (callsign)
+DO SELECT
+RETURNING
+    flightroute_callsign_inner_id AS id",
                     scraped_flightroute.callsign_iata.get_suffix()
                 )
                 .fetch_one(&mut *transaction)

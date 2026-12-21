@@ -1,4 +1,4 @@
-FROM postgres:18-alpine3.24
+FROM postgres:19-alpine3.25
 
 ARG DOCKER_GUID=1000 \
 	DOCKER_UID=1000 \

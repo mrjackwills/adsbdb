@@ -1,11 +1,11 @@
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG DOCKER_GUID=1000 \
 DOCKER_UID=1000 \
 DOCKER_APP_USER=app_user \
 DOCKER_APP_GROUP=app_group
 
-RUN apk add --update --no-cache age postgresql18-client redis \
+RUN apk add --update --no-cache age postgresql19-client redis \
 	&& addgroup -g ${DOCKER_GUID} -S ${DOCKER_APP_GROUP} \
 	&& adduser -u ${DOCKER_UID} -S -G ${DOCKER_APP_GROUP} ${DOCKER_APP_USER} \
 	&& mkdir /backups /logs /temp_backup

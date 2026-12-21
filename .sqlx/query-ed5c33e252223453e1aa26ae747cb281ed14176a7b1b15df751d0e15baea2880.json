@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\nINSERT INTO\n    incoming_request_url_path (url_path)\nVALUES\n    ($1)\nON CONFLICT\n    (url_path)\nDO UPDATE SET\n    url_path = EXCLUDED.url_path\nRETURNING\n    incoming_request_url_path_id AS id;",
+  "query": "\nINSERT INTO\n    incoming_request_url_path (url_path)\nVALUES\n    ($1)\nON CONFLICT\n    (url_path)\nDO SELECT\nRETURNING\n    incoming_request_url_path_id AS id;",
   "describe": {
     "columns": [
       {
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "25cf5662338b8fc6591838ad2caf1109509d05a5d4430e2cb03629befe973a2e"
+  "hash": "ed5c33e252223453e1aa26ae747cb281ed14176a7b1b15df751d0e15baea2880"
 }

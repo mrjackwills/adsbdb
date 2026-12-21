@@ -18,6 +18,8 @@ use crate::{
 };
 
 const SCRAPE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+/// Maximum time a request waits for a scrape task result.
+pub const SCRAPE_WAIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
 
 #[cfg(test)]
 use crate::sleep;
@@ -122,8 +124,20 @@ impl Scraper {
                 self.flight_scrape_url.clone(),
             );
             tokio::spawn(async move {
-                let result = Self::spawn_callsign(data.0, &data.1, data.2).await;
-                tx.send(MsgScraper::CallSignResult((data.1, Box::new(result))))
+                let key = data.1.clone();
+                let result =
+                    tokio::spawn(
+                        async move { Self::spawn_callsign(data.0, &data.1, data.2).await },
+                    )
+                    .await;
+                let result = match result {
+                    Ok(result) => result,
+                    Err(e) => {
+                        tracing::error!("{}: scrape task failed: {e}", key);
+                        None
+                    }
+                };
+                tx.send(MsgScraper::CallSignResult((key, Box::new(result))))
                     .await
                     .ok();
             });
@@ -143,8 +157,15 @@ impl Scraper {
             self.photo_requests.insert(mode_s.clone(), vec![oneshot]);
             let data = (self.postgres.clone(), mode_s, self.photo_url.clone());
             tokio::spawn(async move {
-                Self::spawn_photo(data.0, &data.1, data.2).await;
-                tx.send(MsgScraper::PhotoResult(data.1)).await.ok();
+                let key = data.1.clone();
+                if let Err(e) = tokio::spawn(async move {
+                    Self::spawn_photo(data.0, &data.1, data.2).await;
+                })
+                .await
+                {
+                    tracing::error!("{key}: scrape task failed: {e}");
+                }
+                tx.send(MsgScraper::PhotoResult(key)).await.ok();
             });
         }
     }

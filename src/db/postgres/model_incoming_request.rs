@@ -219,7 +219,7 @@ async fn fetch_temp_stats_limit(
     limit: i64,
 ) -> Result<Vec<EntryCount>, AppError> {
     let minute = epoch_minute();
-    let keys = (minute - 1439..=minute)
+    let keys = (minute.saturating_sub(1439)..=minute)
         .map(|minute| RedisKey::TempIR((path, minute)).to_string())
         .collect::<Vec<String>>();
     let tmp_key = RedisKey::TempIRStats((path, minute)).to_string();
@@ -252,7 +252,7 @@ async fn fetch_temp_single_stats(redis: &Pool, path: &str) -> Result<Vec<EntryCo
 /// Sum the aggregate request counts over the last 24 hours of minute-buckets
 async fn get_aggregate_count(redis: &Pool) -> Result<i64, AppError> {
     let minute = epoch_minute();
-    let keys = (minute - 1439..=minute)
+    let keys = (minute.saturating_sub(1439)..=minute)
         .map(|minute| RedisKey::TempIRCount(minute).to_string())
         .collect::<Vec<String>>();
     Ok(redis
@@ -290,8 +290,7 @@ VALUES
     ($1)
 ON CONFLICT
     (url_version)
-DO UPDATE SET
-    url_version = EXCLUDED.url_version
+DO SELECT
 RETURNING
     incoming_request_url_version_id AS id;"#,
                 url_version
@@ -328,8 +327,7 @@ VALUES
     ($1)
 ON CONFLICT
     (url_path)
-DO UPDATE SET
-    url_path = EXCLUDED.url_path
+DO SELECT
 RETURNING
     incoming_request_url_path_id AS id;"#,
                 url_path
@@ -365,8 +363,7 @@ VALUES
     ($1)
 ON CONFLICT
     (url_query)
-DO UPDATE SET
-    url_query = EXCLUDED.url_query
+DO SELECT
 RETURNING
     incoming_request_url_query_id AS id;"#,
                 url_query
@@ -570,7 +567,7 @@ DO UPDATE SET
         redis: &Pool,
     ) -> Result<Tx<MsgIncomingRequest>, AppError> {
         Self::init_stats(postgres, redis).await?;
-        let (tx, rx) = create_rx_tx(8192);
+        let (tx, rx) = create_rx_tx(32_768);
         let (postgres, redis) = (postgres.clone(), redis.clone());
         tokio::spawn(Self::msg_handler(postgres, redis, rx));
         Ok(tx)
@@ -697,9 +694,27 @@ pub mod tests {
             .unwrap();
         assert_ne!(pre_total, post_total);
 
-        assert_eq!(post_total.aggregate - pre_total.aggregate, 36);
-        assert_eq!(post_total.online[0].count - pre_total.online[0].count, 3);
-        assert_eq!(post_total.stats[0].count - pre_total.stats[0].count, 2);
+        assert_eq!(
+            post_total
+                .aggregate
+                .checked_sub(pre_total.aggregate)
+                .unwrap(),
+            36
+        );
+        assert_eq!(
+            post_total.online[0]
+                .count
+                .checked_sub(pre_total.online[0].count)
+                .unwrap(),
+            3
+        );
+        assert_eq!(
+            post_total.stats[0]
+                .count
+                .checked_sub(pre_total.stats[0].count)
+                .unwrap(),
+            2
+        );
     }
 
     #[tokio::test]
@@ -771,8 +786,26 @@ pub mod tests {
             .unwrap();
         assert_ne!(pre_total, post_total);
 
-        assert_eq!(post_total.aggregate - pre_total.aggregate, 48);
-        assert_eq!(post_total.online[0].count - pre_total.online[0].count, 6);
-        assert_eq!(post_total.stats[0].count - pre_total.stats[0].count, 6);
+        assert_eq!(
+            post_total
+                .aggregate
+                .checked_sub(pre_total.aggregate)
+                .unwrap(),
+            48
+        );
+        assert_eq!(
+            post_total.online[0]
+                .count
+                .checked_sub(pre_total.online[0].count)
+                .unwrap(),
+            6
+        );
+        assert_eq!(
+            post_total.stats[0]
+                .count
+                .checked_sub(pre_total.stats[0].count)
+                .unwrap(),
+            6
+        );
     }
 }

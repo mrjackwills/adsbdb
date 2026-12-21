@@ -15,6 +15,7 @@ use crossfire::mpsc::Array;
 use fred::clients::Pool;
 use parse_env::AppEnv;
 use sqlx::PgPool;
+use tracing_appender::non_blocking::WorkerGuard;
 use tracing_subscriber::{fmt, prelude::*};
 
 use crate::{
@@ -48,29 +49,28 @@ macro_rules! S {
     };
 }
 
-fn setup_tracing(app_env: &AppEnv) -> Result<(), AppError> {
+fn setup_tracing(app_env: &AppEnv) -> Result<WorkerGuard, AppError> {
     let logfile = tracing_appender::rolling::weekly(&app_env.location_logs, "api.log");
+
+    let (logfile, guard) = tracing_appender::non_blocking(logfile);
 
     let log_fmt = fmt::Layer::default()
         .json()
         .flatten_event(true)
         .with_writer(logfile);
 
-    match tracing::subscriber::set_global_default(
+    tracing::subscriber::set_global_default(
         fmt::Subscriber::builder()
             .with_file(true)
             .with_line_number(true)
             .with_max_level(app_env.log_level)
             .finish()
             .with(log_fmt),
-    ) {
-        Ok(()) => Ok(()),
-        Err(e) => {
-            println!("{e:?}");
-            Err(AppError::Internal(S!("Unable to start tracing")))
-        }
-    }
+    )
+    .map_err(|_| AppError::Internal(S!("Unable to start tracing")))?;
+    Ok(guard)
 }
+// }
 
 /// This initial seeding is slow, will block until complete
 /// Ideally put the daily stats into redis, but would a decent amount of work
@@ -81,9 +81,7 @@ async fn start_incoming_requests(
     ModelIncomingRequest::start(postgres, redis).await
 }
 
-async fn start() -> Result<(), AppError> {
-    let app_env = parse_env::AppEnv::get_env();
-    setup_tracing(&app_env)?;
+async fn start(app_env: AppEnv) -> Result<(), AppError> {
     tracing::info!("{} - {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
 
     let (postgres, redis) = tokio::try_join!(
@@ -98,12 +96,16 @@ async fn start() -> Result<(), AppError> {
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> Result<(), AppError> {
+    let app_env = parse_env::AppEnv::get_env();
+    let guard = setup_tracing(&app_env)?;
     tokio::spawn(async move {
-        if let Err(e) = start().await {
+        if let Err(e) = start(app_env).await {
             tracing::error!("{e}");
         }
     })
     .await
     .ok();
+    drop(guard);
+    Ok(())
 }

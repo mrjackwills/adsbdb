@@ -1,5 +1,9 @@
 use crate::{api::AppError, db::redis::RedisKey};
-use fred::{clients::Pool, interfaces::KeysInterface};
+use fred::{
+    clients::Pool,
+    interfaces::{KeysInterface, TransactionInterface},
+    types::ExpireOptions,
+};
 use std::net::IpAddr;
 
 pub struct RateLimit {
@@ -21,13 +25,14 @@ impl RateLimit {
 
     /// Check if request has been rate limited, always increases the current value of the given rate limit
     pub async fn check(&self, redis: &Pool) -> Result<(), AppError> {
-        let count = redis.incr::<usize, _>(&self.key).await?.saturating_sub(1);
-        if count == 0 {
-            redis
-                .expire::<i64, &String>(&self.key, ONE_MINUTE_AS_SEC, None)
-                .await?;
-            return Ok(());
-        }
+        let transaction = redis.multi();
+        let _: () = transaction.incr(&self.key).await?;
+        let _: () = transaction
+            .expire(&self.key, ONE_MINUTE_AS_SEC, Some(ExpireOptions::NX))
+            .await?;
+        let _: () = transaction.ttl(&self.key).await?;
+        let (value, _, ttl): (usize, i64, i64) = transaction.exec(false).await?;
+        let count = value.saturating_sub(1);
 
         if count >= UPPER_LIMIT {
             // Only show the count if is multiple of the upper limit
@@ -37,11 +42,10 @@ impl RateLimit {
             redis
                 .expire::<(), &str>(&self.key, FIVE_MINUTES_AS_SEC, None)
                 .await?;
+            return Err(AppError::RateLimited(FIVE_MINUTES_AS_SEC));
         }
         if count > LOWER_LIMIT {
-            return Err(AppError::RateLimited(
-                redis.ttl::<i64, &str>(&self.key).await?,
-            ));
+            return Err(AppError::RateLimited(ttl));
         }
         if count == LOWER_LIMIT {
             redis

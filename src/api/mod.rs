@@ -42,7 +42,8 @@ pub use response::{ResponseAircraft, Stats, StatsEntry};
 
 const X_REAL_IP: &str = "x-real-ip";
 const X_FORWARDED_FOR: &str = "x-forwarded-for";
-const STATS_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(5);
+// Doubled from 5 ms?
+const STATS_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(10);
 
 #[derive(Debug, Clone)]
 pub struct PhotoPrefixes {
@@ -1596,7 +1597,7 @@ pub mod tests {
         assert_eq!(response.uptime, 1);
     }
 
-    /// Mode-S route
+    /// Online route
     /// /v[API_VERSION]/online/[RANDOM_HEX]
     #[tokio::test]
     async fn http_mod_get_online_404() {

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT aircraft_registration_id AS id FROM aircraft_registration WHERE registration = $1",
+  "query": "\nINSERT INTO\n    aircraft_type (type)\nVALUES\n    ($1)\nON CONFLICT\n    (type)\nDO SELECT\nRETURNING\n    aircraft_type_id AS id",
   "describe": {
     "columns": [
       {
@@ -9,8 +9,8 @@
         "type_info": "Int8",
         "origin": {
           "Table": {
-            "table": "aircraft_registration",
-            "name": "aircraft_registration_id"
+            "table": "aircraft_type",
+            "name": "aircraft_type_id"
           }
         }
       }
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "85b058b46d518de95e560de24bb0f51d4cec5836c01ebc79d19ec14633670293"
+  "hash": "1237f189a4faccd29135d566131cce862261c84021ae87c82fa080079362ab11"
 }

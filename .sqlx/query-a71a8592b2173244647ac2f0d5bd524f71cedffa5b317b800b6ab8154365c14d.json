@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT aircraft_registered_owner_id AS id FROM aircraft_registered_owner WHERE registered_owner = $1",
+  "query": "\nINSERT INTO\n    aircraft_registered_owner (registered_owner)\nVALUES\n    ($1)\nON CONFLICT\n    (registered_owner)\nDO SELECT\nRETURNING\n    aircraft_registered_owner_id AS id",
   "describe": {
     "columns": [
       {
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "3e1ddeb678f15c670dfa052f593d9aa1dbac9f06da80fff243d501929cfb77bd"
+  "hash": "a71a8592b2173244647ac2f0d5bd524f71cedffa5b317b800b6ab8154365c14d"
 }
