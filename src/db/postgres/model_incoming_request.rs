@@ -695,7 +695,10 @@ pub mod tests {
         assert_ne!(pre_total, post_total);
 
         assert_eq!(
-            post_total.aggregate.checked_sub(pre_total.aggregate).unwrap(),
+            post_total
+                .aggregate
+                .checked_sub(pre_total.aggregate)
+                .unwrap(),
             36
         );
         assert_eq!(
@@ -784,7 +787,10 @@ pub mod tests {
         assert_ne!(pre_total, post_total);
 
         assert_eq!(
-            post_total.aggregate.checked_sub(pre_total.aggregate).unwrap(),
+            post_total
+                .aggregate
+                .checked_sub(pre_total.aggregate)
+                .unwrap(),
             48
         );
         assert_eq!(
