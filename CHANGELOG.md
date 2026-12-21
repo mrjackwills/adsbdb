@@ -1,6 +1,7 @@
 ### Chores
 + upgrade to PostgreSQL 19, [70b436679f3ceefaa66b51699baebd7c85050022]
 + dependencies updated, [8adf9f9f27fbab875ee3438e2ac6fd8e47c0a990], [ffe8d931e27394680473de7b53532a41a1819abb], [8685a1798bbd1fa4c04d0829763a7fe63b9727b3]
++ .devcontainer updated, [16ef65b3fe42ca6c5f326a0e470ee5bbb63b5515], [4f7147c96aedb3746d7e54771969ea8b5fe83c36]
 
 ### Features
 + use PostgreSQL 19 RETURNING syntax, [5a34e2baa551ac2dc52c392676fc9eddb11e9deb]
